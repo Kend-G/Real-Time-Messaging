@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: Real-Time-Messaging
+
+management:
+  endpoint:
+    web:
+      exposure:
+        include: health,info

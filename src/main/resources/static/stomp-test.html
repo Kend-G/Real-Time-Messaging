@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>STOMP test client</title>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+</head>
+<body>
+<h1>STOMP test client</h1>
+<p>
+    <input id="name" placeholder="Your name">
+    <button id="connect">Connect</button>
+</p>
+<p>
+    <input id="to" placeholder="Recipient (for private)">
+    <input id="text" placeholder="Message">
+    <button id="sendPublic">Send public</button>
+    <button id="sendPrivate">Send private</button>
+</p>
+<ul id="log"></ul>
+
+<script>
+    let client = null;
+    const $ = (id) => document.getElementById(id);
+    const log = (text) => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        $("log").appendChild(li);
+    };
+
+    $("connect").onclick = () => {
+        if (client) client.deactivate();
+        client = new StompJs.Client({
+            brokerURL: `ws://${location.host}/ws/stomp`,
+            connectHeaders: { login: $("name").value },
+            reconnectDelay: 3000,
+            debug: (s) => console.log(s),
+            onConnect: () => {
+                log(`connected as ${$("name").value}`);
+                client.subscribe("/topic/public", (f) => {
+                    const m = JSON.parse(f.body);
+                    log(`[public] ${m.sender}: ${m.content}`);
+                });
+                client.subscribe("/user/queue/private", (f) => {
+                    const m = JSON.parse(f.body);
+                    log(`[private] ${m.sender}: ${m.content}`);
+                });
+            },
+            onWebSocketClose: () => log("disconnected"),
+            onStompError: (f) => log("STOMP error: " + f.headers["message"])
+        });
+        client.activate();
+    };
+
+    $("sendPublic").onclick = () => client.publish({
+        destination: "/app/chat.send",
+        body: JSON.stringify({ content: $("text").value })
+    });
+
+    $("sendPrivate").onclick = () => client.publish({
+        destination: "/app/chat.private",
+        body: JSON.stringify({ recipient: $("to").value, content: $("text").value })
+    });
+</script>
+</body>
+</html>
