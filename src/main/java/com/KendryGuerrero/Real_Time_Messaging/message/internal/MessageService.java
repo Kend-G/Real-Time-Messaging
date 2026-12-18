@@ -25,6 +25,9 @@ class MessageService implements MessageApi {
 
     @Override
     public SentMessage send(UUID conversationId, String sender, String content){
+        if (conversationId == null){
+            throw new MessageRejectedException("A conversation is required");
+        }
         if(content == null || content.isBlank()){
             throw new MessageRejectedException("Message content is empty");
 

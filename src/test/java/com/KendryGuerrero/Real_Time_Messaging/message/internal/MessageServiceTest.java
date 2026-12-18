@@ -43,6 +43,12 @@ public class MessageServiceTest {
         assertThat(event.content()).isEqualTo("hello");
         assertThat(event.recipients()).containsExactlyInAnyOrder("ana", "ben");
     }
+    @Test
+    void rejectsMissingConversationId() {
+        assertThatThrownBy(() -> service.send(null, "ana", "hi"))
+                .isInstanceOf(MessageRejectedException.class);
+        verifyNoInteractions(events);
+    }
 
     @Test
     void rejectsSenderWhoIsNotAParticipant() {
@@ -64,4 +70,5 @@ public class MessageServiceTest {
                 .isInstanceOf(MessageRejectedException.class);
         verifyNoInteractions(events);
     }
+
 }

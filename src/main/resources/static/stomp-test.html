@@ -7,15 +7,19 @@
 </head>
 <body>
 <h1>STOMP test client</h1>
+
 <p>
     <input id="name" placeholder="Your name">
     <button id="connect">Connect</button>
 </p>
 <p>
-    <input id="to" placeholder="Recipient (for private)">
+    <input id="others" placeholder="Other participants (comma separated)">
+    <button id="create">Create conversation</button>
+</p>
+<p>
+    <input id="conversationId" placeholder="Conversation ID" size="40">
     <input id="text" placeholder="Message">
-    <button id="sendPublic">Send public</button>
-    <button id="sendPrivate">Send private</button>
+    <button id="send">Send</button>
 </p>
 <ul id="log"></ul>
 
@@ -37,13 +41,15 @@
             debug: (s) => console.log(s),
             onConnect: () => {
                 log(`connected as ${$("name").value}`);
-                client.subscribe("/topic/public", (f) => {
+                client.subscribe("/user/queue/messages", (f) => {
                     const m = JSON.parse(f.body);
-                    log(`[public] ${m.sender}: ${m.content}`);
+                    log(`[${m.conversationId.slice(0, 8)}] ${m.sender}: ${m.content}`);
                 });
-                client.subscribe("/user/queue/private", (f) => {
-                    const m = JSON.parse(f.body);
-                    log(`[private] ${m.sender}: ${m.content}`);
+                client.subscribe("/user/queue/errors", (f) => {
+                    console.log("errors frame body:", f.body);
+                    let text = f.body;
+                    try { text = JSON.parse(f.body).error ?? f.body; } catch (_) {}
+                    log(`REJECTED: ${text}`);
                 });
             },
             onWebSocketClose: () => log("disconnected"),
@@ -52,14 +58,28 @@
         client.activate();
     };
 
-    $("sendPublic").onclick = () => client.publish({
-        destination: "/app/chat.send",
-        body: JSON.stringify({ content: $("text").value })
-    });
+    $("create").onclick = async () => {
+        const participants = $("others").value.split(",").map((s) => s.trim()).filter(Boolean);
+        const response = await fetch("/api/conversations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ creator: $("name").value, participants })
+        });
+        const body = await response.json();
+        if (response.ok) {
+            $("conversationId").value = body.id;
+            log(`conversation created: ${body.id} (${body.participants.join(", ")})`);
+        } else {
+            log(`could not create: ${body.detail ?? body.error ?? response.status}`);
+        }
+    };
 
-    $("sendPrivate").onclick = () => client.publish({
-        destination: "/app/chat.private",
-        body: JSON.stringify({ recipient: $("to").value, content: $("text").value })
+    $("send").onclick = () => client.publish({
+        destination: "/app/chat.send",
+        body: JSON.stringify({
+            conversationId: $("conversationId").value,
+            content: $("text").value
+        })
     });
 </script>
 </body>
