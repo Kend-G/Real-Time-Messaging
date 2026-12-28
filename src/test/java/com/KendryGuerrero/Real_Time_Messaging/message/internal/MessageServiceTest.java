@@ -18,9 +18,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 public class MessageServiceTest {
+    private final MessageRepository repository = mock(MessageRepository.class);
+
     private final ConversationApi conversations = mock(ConversationApi.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final MessageService service = new MessageService(conversations, events);
+    private final MessageService service = new MessageService(conversations, repository, events);
 
     private final UUID conversationId = UUID.randomUUID();
 
@@ -29,6 +31,7 @@ public class MessageServiceTest {
         when(conversations.findById(conversationId)).thenReturn(
                 Optional.of(new ConversationSummary(conversationId, Set.of("ana", "ben"))));
     }
+
 
     @Test
     void publishesEventToAllParticipants() {
@@ -69,6 +72,19 @@ public class MessageServiceTest {
         assertThatThrownBy(() -> service.send(UUID.randomUUID(), "ana", "hi"))
                 .isInstanceOf(MessageRejectedException.class);
         verifyNoInteractions(events);
+    }
+
+    @Test
+    void storeMessageThenPublishesEvent(){
+        var sent = service.send(conversationId, "ana", "  hello  ");
+
+        var saved = ArgumentCaptor.forClass(MessageEntity.class);
+        var order = inOrder(repository, events);
+        order.verify(repository).save(saved.capture());
+        order.verify(events).publishEvent(any(MessageSent.class));
+
+        assertThat(saved.getValue().getContent()).isEqualTo("hello");
+        assertThat(saved.getValue().getId()).isEqualTo(sent.id());
     }
 
 }
