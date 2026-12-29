@@ -1,4 +1,4 @@
-package com.KendryGuerrero.Real_Time_Messaging.conversation.internal;
+package com.KendryGuerrero.Real_Time_Messaging.conversation;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

@@ -1,8 +1,6 @@
-package com.KendryGuerrero.Real_Time_Messaging.conversation.internal;
+package com.KendryGuerrero.Real_Time_Messaging.conversation;
 
-import com.KendryGuerrero.Real_Time_Messaging.conversation.ConversationApi;
-import com.KendryGuerrero.Real_Time_Messaging.conversation.ConversationSummary;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
@@ -32,7 +30,7 @@ class JpaConversationService implements ConversationApi {
         return toSummary(saved);
     }
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public Optional<ConversationSummary> findById(UUID conversationId){
         return repository.findById(conversationId).map(JpaConversationService::toSummary);
     }

@@ -1,7 +1,5 @@
-package com.KendryGuerrero.Real_Time_Messaging.conversation.internal;
+package com.KendryGuerrero.Real_Time_Messaging.conversation;
 
-import com.KendryGuerrero.Real_Time_Messaging.conversation.ConversationApi;
-import com.KendryGuerrero.Real_Time_Messaging.conversation.ConversationSummary;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
